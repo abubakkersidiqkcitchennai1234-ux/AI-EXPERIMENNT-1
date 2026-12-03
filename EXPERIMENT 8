@@ -1,0 +1,101 @@
+# Experiment 8: Data Cleaning and EDA (OnlineGDB Version)
+import matplotlib
+matplotlib.use('Agg')  # Prevents GUI display errors in OnlineGDB
+
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+# Step 1: Create the CSV file automatically inside OnlineGDB
+csv_data = """Student_ID,Name,Department,Assignment_Score,Exam_Score
+101,Arun,CSE,85,90
+102,Priya,ECE,72,68
+103,Karthik,IT,,45
+104,Sneha,CSE,92,95
+105,Vikram,ECE,60,
+106,Divya,,78,80
+107,Rahul,IT,40,42
+108,Ananya,CSE,88,84
+102,Priya,ECE,72,68
+109,Meera,IT,65,70"""
+
+with open("experiment_8_student_performance.csv", "w") as f:
+    f.write(csv_data)
+
+# Step 2: Load the dataset
+df = pd.read_csv("experiment_8_student_performance.csv")
+
+print("----- ORIGINAL DATASET -----")
+print(df.head())
+print("\nDataset Shape:", df.shape)
+
+print("\n----- MISSING VALUES -----")
+print(df.isnull().sum())
+print("\nDuplicate Records:", df.duplicated().sum())
+
+# Step 3: Handle missing numerical values
+num_cols = df.select_dtypes(include=np.number).columns
+for col in num_cols:
+    df[col] = df[col].fillna(df[col].median())
+
+# Step 4: Handle missing categorical values
+cat_cols = df.select_dtypes(include="object").columns
+for col in cat_cols:
+    df[col] = df[col].fillna(df[col].mode()[0])
+
+# Step 5: Remove duplicate records
+df.drop_duplicates(inplace=True)
+
+# Step 6: Calculate average score
+df["Average_Score"] = df[["Assignment_Score", "Exam_Score"]].mean(axis=1)
+
+# Step 7: Classify student performance
+df["Performance"] = pd.cut(
+    df["Average_Score"],
+    bins=[-1, 50, 70, 85, 100],
+    labels=["Needs Improvement", "Average", "Good", "Excellent"]
+)
+
+print("\n----- CLEANED DATASET -----")
+print(df.head(10))
+print("\nCleaned Dataset Shape:", df.shape)
+
+# Step 8: Statistical analysis
+print("\n----- STATISTICAL SUMMARY -----")
+print(df.describe().round(2))
+
+# Step 9: Department-wise analysis
+dept_analysis = df.groupby("Department")["Exam_Score"].mean()
+print("\n----- DEPARTMENT-WISE AVERAGE -----")
+print(dept_analysis.round(2))
+
+# Step 10: Performance distribution
+print("\n----- PERFORMANCE DISTRIBUTION -----")
+print(df["Performance"].value_counts())
+
+# Visualization 1: Department-wise average score (Saved as PNG)
+plt.figure(figsize=(8, 5))
+dept_analysis.plot(kind="bar", color="skyblue", edgecolor="black")
+plt.title("Department-wise Average Exam Score")
+plt.xlabel("Department")
+plt.ylabel("Average Exam Score")
+plt.xticks(rotation=0)
+plt.grid(axis="y", linestyle="--", alpha=0.5)
+plt.tight_layout()
+plt.savefig("dept_average_score.png")
+plt.close()
+
+# Visualization 2: Student performance distribution (Saved as PNG)
+plt.figure(figsize=(8, 5))
+df["Performance"].value_counts().plot(kind="bar", color="orange", edgecolor="black")
+plt.title("Student Performance Distribution")
+plt.xlabel("Performance Category")
+plt.ylabel("Number of Students")
+plt.xticks(rotation=15)
+plt.grid(axis="y", linestyle="--", alpha=0.5)
+plt.tight_layout()
+plt.savefig("performance_distribution.png")
+plt.close()
+
+print("\nData Cleaning and EDA Completed Successfully!")
+print("Charts saved as 'dept_average_score.png' and 'performance_distribution.png'.")
